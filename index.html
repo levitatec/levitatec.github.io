@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Levitate // Zero-Dependency Coder CLI</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Fira+Code:wght@400;500;700&display=swap');
+
+        :root {
+            --bg-color: #030307;
+            --surface-color: rgba(13, 13, 22, 0.7);
+            --border-color: rgba(189, 0, 255, 0.15);
+            --neon-purple: #bd00ff;
+            --neon-pink: #ff007f;
+            --neon-cyan: #00f0ff;
+            --text-color: #f1f1f7;
+            --text-dim: #a5a5b5;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Ambient Glow Backgrounds */
+        .glow-orb {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(189, 0, 255, 0.15) 0%, rgba(0,0,0,0) 70%);
+            z-index: -1;
+            filter: blur(50px);
+            pointer-events: none;
+        }
+
+        .glow-orb-1 { top: -100px; left: -100px; }
+        .glow-orb-2 { top: 600px; right: -150px; background: radial-gradient(circle, rgba(0, 240, 255, 0.1) 0%, rgba(0,0,0,0) 70%); }
+        .glow-orb-3 { bottom: 100px; left: 10%; }
+
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 100;
+            background: rgba(3, 3, 7, 0.7);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 18px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo span {
+            color: var(--neon-purple);
+            text-shadow: 0 0 10px var(--neon-purple);
+        }
+
+        nav {
+            display: flex;
+            gap: 30px;
+        }
+
+        nav a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        nav a:hover {
+            color: #fff;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        .btn-download-nav {
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+            padding: 8px 20px;
+            border-radius: 30px;
+            color: #fff;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(189, 0, 255, 0.4);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-download-nav:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px rgba(189, 0, 255, 0.7);
+        }
+
+        .hero-section {
+            min-height: 100vh;
+            padding: 150px 8% 80px 8%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .badge {
+            background: rgba(189, 0, 255, 0.1);
+            border: 1px solid rgba(189, 0, 255, 0.3);
+            color: #d156ff;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: 64px;
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -1px;
+            max-width: 850px;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #fff, #b7b7cc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h1 span {
+            background: linear-gradient(to right, var(--neon-purple), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 19px;
+            color: var(--text-dim);
+            max-width: 650px;
+            line-height: 1.6;
+            margin-bottom: 40px;
+        }
+
+        /* Interactive Terminal Mockup */
+        .terminal-container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(10, 10, 18, 0.95);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(189, 0, 255, 0.15);
+            border-radius: 12px;
+            overflow: hidden;
+            text-align: left;
+            margin-bottom: 80px;
+            animation: levitate 6s ease-in-out infinite;
+        }
+
+        @keyframes levitate {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* Scroll Reveal Animation Styles */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .terminal-header {
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #ff5f56;
+        }
+        .dot:nth-child(2) { background-color: #ffbd2e; }
+        .dot:nth-child(3) { background-color: #27c93f; }
+
+        .terminal-title {
+            font-family: 'Fira Code', monospace;
+            font-size: 12px;
+            color: #6c6c7c;
+        }
+
+        .terminal-body {
+            padding: 24px;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 320px;
+            overflow-y: auto;
+        }
+
+        .prompt-line {
+            color: var(--neon-cyan);
+            margin-bottom: 15px;
+        }
+
+        .prompt-line span {
+            color: #fff;
+        }
+
+        .output-line {
+            color: #8bb;
+            white-space: pre-wrap;
+            display: none;
+        }
+
+        .terminal-previews {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: -50px;
+            margin-bottom: 100px;
+            z-index: 10;
+        }
+
+        .preview-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-dim);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .preview-btn:hover, .preview-btn.active {
+            background: rgba(189, 0, 255, 0.15);
+            border-color: var(--neon-purple);
+            color: #fff;
+            box-shadow: 0 0 10px rgba(189, 0, 255, 0.3);
+        }
+
+        /* Features Section */
+        .features-section {
+            padding: 100px 8%;
+            background: linear-gradient(180deg, transparent, rgba(189, 0, 255, 0.02) 50%, transparent);
+            text-align: center;
+        }
+
+        .section-title {
+            font-size: 38px;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .section-subtitle {
+            color: var(--text-dim);
+            font-size: 17px;
+            max-width: 500px;
+            margin: 0 auto 60px auto;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: left;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(189, 0, 255, 0.05), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(189, 0, 255, 0.4);
+            box-shadow: 0 10px 30px rgba(189, 0, 255, 0.15);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .icon-box {
+            width: 48px;
+            height: 48px;
+            background: rgba(189, 0, 255, 0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--neon-purple);
+            font-size: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(189, 0, 255, 0.2);
+        }
+
+        .card h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            color: var(--text-dim);
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        /* Download Section */
+        .download-section {
+            padding: 100px 8% 150px 8%;
+            text-align: center;
+        }
+
+        .tabs-header {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-dim);
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--neon-purple);
+            border-color: var(--neon-purple);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(189, 0, 255, 0.5);
+        }
+
+        .tab-content {
+            display: none;
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .tab-content h3 {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .tab-content p {
+            color: var(--text-dim);
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .download-action {
+            display: inline-block;
+            background: #fff;
+            color: #000;
+            text-decoration: none;
+            padding: 14px 40px;
+            font-weight: 700;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .download-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .install-code {
+            background: #06060c;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            padding: 12px 20px;
+            font-family: 'Fira Code', monospace;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .install-code code {
+            color: var(--neon-cyan);
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: none;
+            color: #6c6c7c;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .copy-btn:hover {
+            color: #fff;
+        }
+
+        footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 40px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #555565;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glow-orb glow-orb-1"></div>
+    <div class="glow-orb glow-orb-2"></div>
+    <div class="glow-orb glow-orb-3"></div>
+
+    <header>
+        <div class="logo"><span>◆</span> LEVITATE</div>
+        <nav>
+            <a href="#features">Features</a>
+            <a href="#terminal">CLI Demo</a>
+            <a href="#download">Downloads</a>
+        </nav>
+        <button class="btn-download-nav" onclick="document.getElementById('download').scrollIntoView({behavior: 'smooth'})">Get CLI</button>
+    </header>
+
+    <section class="hero-section">
+        <div class="badge">Version 0.1.0 Beta</div>
+        <h1>Floating Above Quotas.<br>Meet <span>Levitate.</span></h1>
+        <p class="subtitle">The ultra-lightweight, zero-dependency command-line AI that coding assistants were meant to be. Keyless. Uncapped. Right in your terminal.</p>
+        
+        <!-- Mock Terminal -->
+        <div class="terminal-container" id="terminal">
+            <div class="terminal-header">
+                <div class="terminal-dots">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+                <div class="terminal-title">levitate --cli</div>
+                <div style="width: 50px;"></div>
+            </div>
+            <div class="terminal-body" id="term-body">
+                <div class="prompt-line">> lev <span id="term-input">write a python quicksort</span></div>
+                <div class="output-line" id="term-output">
+```python
+def quicksort(arr):
+    if len(arr) <= 1:
+        return arr
+    pivot = arr[len(arr) // 2]
+    left = [x for x in arr if x < pivot]
+    middle = [x for x in arr if x == pivot]
+    right = [x for x in arr if x > pivot]
+    return quicksort(left) + middle + quicksort(right)
+
+# Levitate has finished writing your script.
+```
+                </div>
+            </div>
+        </div>
+
+        <div class="terminal-previews">
+            <button class="preview-btn active" onclick="runDemo(0)">Sorting Algorithm</button>
+            <button class="preview-btn" onclick="runDemo(1)">API Request Handler</button>
+            <button class="preview-btn" onclick="runDemo(2)">Regex Log Parser</button>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section reveal" id="features">
+        <h2 class="section-title">Why Levitate?</h2>
+        <p class="section-subtitle">A clean design approach that strips away API keys, heavy setups, and credit constraints.</p>
+        <div class="grid">
+            <div class="card">
+                <div class="icon-box">✦</div>
+                <h3>Keyless Operation</h3>
+                <p>No more setting up accounts, copying secret API keys, or updating credits. Levitate runs out-of-the-box for everyone.</p>
+            </div>
+            <div class="card">
+                <div class="icon-box">⚡</div>
+                <h3>Zero Dependencies</h3>
+                <p>Built exclusively using Python's standard libraries (`urllib` and `json`). The execution files take up less than 4 Kilobytes of space.</p>
+            </div>
+            <div class="card">
+                <div class="icon-box">⚙</div>
+                <h3>Uncapped Quotas</h3>
+                <p>Utilizes keyless public inference hosting (running Qwen-2.5 models), freeing you and your users from paywalls or daily token limits.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Download Section -->
+    <section class="download-section reveal" id="download">
+        <h2 class="section-title">Get Levitate Coder</h2>
+        <p class="section-subtitle">Pick your operating system and get running in seconds.</p>
+        
+        <div class="tabs-header">
+            <button class="tab-btn active" onclick="switchTab('windows')">Windows</button>
+            <button class="tab-btn" onclick="switchTab('macos')">macOS</button>
+            <button class="tab-btn" onclick="switchTab('linux')">Linux</button>
+        </div>
+
+        <!-- Windows Tab -->
+        <div class="tab-content active" id="tab-windows">
+            <h3>Windows Setup</h3>
+            <p>Download our lightweight installer script and run it to automatically configure your PowerShell and Command Prompt PATH.</p>
+            <a href="../levitate_installer/install_windows.bat" download class="download-action">Download Windows Installer</a>
+            <div class="install-code">
+                <code>double-click install_windows.bat</code>
+                <button class="copy-btn" onclick="copyText('double-click install_windows.bat')">Copy</button>
+            </div>
+        </div>
+
+        <!-- macOS Tab -->
+        <div class="tab-content" id="tab-macos">
+            <h3>macOS Setup</h3>
+            <p>Download the macOS Command installer. It sets up the execution folders and adds the `lev` alias path to your shell environment.</p>
+            <a href="../levitate_installer/install_macos.command" download class="download-action">Download macOS Installer</a>
+            <div class="install-code">
+                <code>./install_macos.command</code>
+                <button class="copy-btn" onclick="copyText('./install_macos.command')">Copy</button>
+            </div>
+        </div>
+
+        <!-- Linux Tab -->
+        <div class="tab-content" id="tab-linux">
+            <h3>Linux Setup</h3>
+            <p>Download the installer bash script and run it in your terminal. Works across Ubuntu, Fedora, Arch, and Debian systems.</p>
+            <a href="../levitate_installer/install_linux.sh" download class="download-action">Download Linux Script</a>
+            <div class="install-code">
+                <code>bash install_linux.sh</code>
+                <button class="copy-btn" onclick="copyText('bash install_linux.sh')">Copy</button>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div>◆ LEVITATE CODER PROJECT</div>
+        <div>All rights reserved. Free, open-source under MIT.</div>
+    </footer>
+
+    <script>
+        // Terminal Mock Demo Data
+        const demos = [
+            {
+                input: "write a python quicksort",
+                output: "```python\ndef quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot = arr[len(arr) // 2]\n    left = [x for x in arr if x < pivot]\n    middle = [x for x in arr if x == pivot]\n    right = [x for x in arr if x > pivot]\n    return quicksort(left) + middle + quicksort(right)\n```"
+            },
+            {
+                input: "make a fetch request function in javascript",
+                output: "```javascript\nasync function fetchData(url) {\n    try {\n        const response = await fetch(url);\n        if (!response.ok) throw new Error(`HTTP error: ${response.status}`);\n        return await response.json();\n    } catch (error) {\n        console.error('Fetch failed:', error);\n    }\n}\n```"
+            },
+            {
+                input: "regex to parse common apache logs",
+                output: "```regex\n^(\\S+) (\\S+) (\\S+) \\[(.+?)\\] \"(.+?)\" (\\d{3}) (\\d+|-)\n\n# Group 1: Hostname/IP\n# Group 4: Time\n# Group 5: HTTP Request Method + Path\n# Group 6: Status Code\n```"
+            }
+        ];
+
+        let typingTimeout = null;
+
+        function runDemo(index) {
+            // Update buttons
+            const buttons = document.querySelectorAll('.preview-btn');
+            buttons.forEach((b, i) => {
+                if (i === index) b.classList.add('active');
+                else b.classList.remove('active');
+            });
+
+            // Stop current animations
+            clearTimeout(typingTimeout);
+
+            const inputEl = document.getElementById('term-input');
+            const outputEl = document.getElementById('term-output');
+
+            inputEl.textContent = "";
+            outputEl.style.display = "none";
+
+            // Typing effect
+            const demo = demos[index];
+            let charIndex = 0;
+            
+            function typeChar() {
+                if (charIndex < demo.input.length) {
+                    inputEl.textContent += demo.input.charAt(charIndex);
+                    charIndex++;
+                    typingTimeout = setTimeout(typeChar, 40);
+                } else {
+                    // Show output instantly
+                    outputEl.textContent = demo.output;
+                    outputEl.style.display = "block";
+                }
+            }
+
+            typeChar();
+        }
+
+        // Tab switches
+        function switchTab(osName) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            const contents = document.querySelectorAll('.tab-content');
+
+            tabs.forEach(tab => {
+                if (tab.textContent.toLowerCase() === osName) tab.classList.add('active');
+                else tab.classList.remove('active');
+            });
+
+            contents.forEach(content => {
+                if (content.id === 'tab-' + osName) content.classList.add('active');
+                else content.classList.remove('active');
+            });
+        }
+
+        // Copy Clipboard Helper
+        function copyText(text) {
+            navigator.clipboard.writeText(text);
+            alert("Command copied to clipboard!");
+        }
+
+        // Run initial demo
+        runDemo(0);
+
+        // Scroll Reveal Observer
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, { threshold: 0.15 });
+
+        document.querySelectorAll('.reveal').forEach(el => {
+            revealObserver.observe(el);
+        });
+    </script>
+</body>
+</html>
